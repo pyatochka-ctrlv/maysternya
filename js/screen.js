@@ -18,7 +18,7 @@
   fit();
 
   stage.innerHTML =
-    '<nav class="tabs" id="tabs"></nav>' +
+    '<div class="progress" id="tabs" aria-hidden="true"></div>' +
     '<main class="view" id="view"></main>' +
     '<footer class="footer" id="footer"></footer>' +
     '<div class="dock" id="dock"></div>' +
@@ -35,17 +35,14 @@
   const blobSvg = (color, size, seed) =>
     '<svg class="swatch" viewBox="0 0 100 100" style="width:' + size + 'px;height:' + size + 'px" aria-hidden="true"><path fill="' + color + '" d="' +
     ART.blobD(50, 50, 42, seed || 3, 9, 0.16) + '"/></svg>';
-  const tabName = (i) => M.data.tabs[i];
 
-  /* ================= вкладки зверху ================= */
+  /* ================= прогрес-бар уроку (без назв вкладок, не клікабельний) ================= */
   function renderTabs(S) {
-    $tabs.innerHTML = M.data.tabs.map((t, i) =>
-      '<button class="tab' + (S.tab === i ? ' on' : '') + '" data-tab="' + i + '">' + i + '. ' + esc(t) + '</button>').join('');
+    const n = M.data.tabs.length;
+    $tabs.innerHTML = '<div class="pbar">' + M.data.tabs.map((t, i) =>
+      '<i class="' + (i < S.tab ? 'done' : i === S.tab ? 'on' : '') + '"></i>').join('') + '</div>' +
+      '<span class="pcount">' + (S.tab + 1) + ' / ' + n + '</span>';
   }
-  $tabs.addEventListener('click', (e) => {
-    const b = e.target.closest('[data-tab]');
-    if (b) A.tab(+b.dataset.tab);
-  });
 
   /* ================= розминка і фінал ================= */
   const CW = 840, CH = 376;
@@ -251,8 +248,6 @@
       paints.forEach((p, i) => { if (fresh.includes(p.pid) && blobs[i]) blobs[i].classList.add('pop'); });
 
       el.querySelectorAll('[data-step]').forEach((b) => b.addEventListener('click', () => A.step(id, +b.dataset.step)));
-      const nx = el.querySelector('[data-act="frame"]');
-      if (nx) nx.addEventListener('click', () => A.frame(id, st.frame + 1));
       const play = el.querySelector('.play');
       if (play) play.addEventListener('click', () => {
         const w = el.querySelector('.voice');
@@ -267,10 +262,9 @@
         c.chat.messages.map(msgHtml).join('') + '</div></div>';
     }
     if (c.format === 'comic') {
-      const shown = Math.min(st.frame || 1, c.frames.length);
-      return '<div class="comic">' + c.frames.map((fr, i) => i < shown
-        ? '<div class="frame"><div class="art">' + fr.art + '</div><div class="cap">' + esc(fr.text) + '</div></div>'
-        : '<div class="frame hidden"' + (i === shown ? ' data-act="frame"' : '') + '><div class="art">?</div><div class="cap">' + (i === shown ? 'Наступний кадр…' : '') + '</div></div>').join('') + '</div>';
+      // усі кадри показані одразу
+      return '<div class="comic">' + c.frames.map((fr) =>
+        '<div class="frame"><div class="art">' + fr.art + '</div><div class="cap">' + esc(fr.text) + '</div></div>').join('') + '</div>';
     }
     if (c.format === 'voice') {
       const v = c.voice;
@@ -304,21 +298,23 @@
         const p = layers[i].p;
         return '<span class="jlabel" style="top:' + (mid / 400 * 100) + '%"><i style="background:' + p.color + '"></i>' + esc(p.name) + '</span>';
       }).join('');
-      const sit = S.jar.sit >= 0 ? J.situations[S.jar.sit] : S.jar.custom;
-      const names = [];
-      layers.forEach((l) => { if (!names.some((n) => n.p.id === l.p.id)) names.push(l); });
-      const w = (l) => '<b class="w" style="--c:' + l.p.color + '">' + esc(M.acc(l.p)) + '</b>';
-      let sentence;
-      if (!names.length) sentence = '<span class="ph">Можна відчувати … і водночас …</span>';
-      else if (names.length === 1) sentence = 'Можна відчувати ' + w(names[0]) + ' і водночас <span class="ph">…</span>';
-      else sentence = 'Можна відчувати ' + names.slice(0, -1).map(w).join(', ') + ' і водночас ' + w(names[names.length - 1]) + '…';
+      const sitObj = M.jarSituation(S);
+      const sit = sitObj ? sitObj.text : '';
+      // кожна фарба — окремий рядок зі своїм «бо…»
+      const rows = S.jar.layers.map((l) => {
+        const p = M.paint(S, l.pid);
+        return '<div class="jrow"><i style="background:' + p.color + '"></i><span><b>' + esc(cap(p.name)) + '</b> — бо ' +
+          (l.because ? esc(l.because) : '<span class="ph">…</span>') + '</span></div>';
+      }).join('');
 
-      el.innerHTML = head('Вкладка 6 · Дві фарби', esc(J.title) + ' ' + J.emoji) +
+      el.innerHTML = '<div class="jar-top">' + head('Вкладка 6 · Дві фарби', esc(J.title) + ' ' + J.emoji) +
+        '<div class="card sit"><span class="tag">Ситуація</span><p>' + esc(sit || 'Оберіть ситуацію на пульті') + '</p></div></div>' +
         '<div class="jar-main"><div class="jar-box">' + jar.svg + '<div class="jlabels">' + labels + '</div></div>' +
-        '<div class="jar-side"><div class="card sit"><span class="tag">Ситуація</span><p>' + esc(sit || 'Оберіть ситуацію на пульті') + '</p></div>' +
-        '<div class="sentence">' + sentence +
-        '<div class="because">бо ' + (S.jar.because ? esc(S.jar.because) : '<span class="ph">…</span>') + '</div></div></div></div>' +
-        qbar(J.question);
+        '<div class="jar-side">' +
+        (rows ? '<div class="jrows">' + rows + '</div>' : '') +
+        (S.jar.layers.length >= 2 ? '<div class="jtogether">' + esc(J.together) + '</div>' : '') +
+        '</div></div>' +
+        qbar(S.jar.layers.length ? J.questionBecause : J.question);
     });
   }
 
@@ -416,7 +412,6 @@
       const st = M.caseState(S, c.id);
       const { c: cc } = M.findCase(c.id);
       mid = b('choose', '← Кейси') +
-        (cc.format === 'comic' && st.frame < cc.frames.length ? b('frame', 'Кадр →') : '') +
         (st.step > 1 ? b('hints', st['h' + st.step] ? 'Сховати ' + (st.step === 2 ? 'підказки' : 'ідеї') : 'Показати ' + (st.step === 2 ? 'підказки' : 'ідеї')) : '') +
         (st.step < 3 ? b('next', 'Крок →') : '');
     }
@@ -438,10 +433,9 @@
     if (d === 'unfinale') A.finale(false);
     if (d === 'choose') A.view(c.tab, 'choose');
     if (d === 'card') A.view(c.tab, 'card');
-    if (d === 'frame') A.frame(c.id, st.frame + 1);
     if (d === 'hints') A.hints(c.id, st.step, !st['h' + st.step]);
     if (d === 'next') A.step(c.id, st.step + 1);
-    if (d === 'sit') A.jarSit((Math.max(-1, S.jar.sit) + 1) % M.data.jar.situations.length);
+    if (d === 'sit') A.jarSit((Math.max(-1, S.jar.sit) + 1) % M.situations().length);
     if (d === 'jarclear') A.jarClear();
     if (d === 'scen') A.askScenario((S.ask.sc + 1) % M.data.ask.scenarios.length);
     if (d === 'askreset') A.askReset();
@@ -480,7 +474,7 @@
     } else if (c.k === 'jar') {
       h = '<b>Фарби в банці</b>' + paletteHtml(S) + input('Своя фарба…') +
         listHtml(S.jar.layers.map((l, i) => { const p = M.paint(S, l.pid); return { name: p.name, color: p.color, size: l.size, i }; })) +
-        '<b>«бо…»</b><input class="pp-because" value="' + esc(S.jar.because) + '" placeholder="бо…">';
+        S.jar.layers.map((l, i) => '<input class="pp-because" data-i="' + i + '" value="' + esc(l.because) + '" placeholder="' + esc(M.paint(S, l.pid).name) + ' — бо…">').join('');
     } else if (c.k === 'ask') {
       h = '<b>Свій варіант дітей</b>' + input('Що напишемо?', true) +
         '<div class="pp-two"><button data-m="close">Друг закривається</button><button data-m="open">Друг відкривається</button></div>';
@@ -495,7 +489,7 @@
     if (e.key === 'Escape') return closePop();
     if (e.key !== 'Enter') return;
     const S = M.S, c = ctx(S);
-    if (e.target.classList.contains('pp-because')) { A.jarBecause(e.target.value); return; }
+    if (e.target.classList.contains('pp-because')) { A.jarBecause(+e.target.dataset.i, e.target.value); return; }
     if (!e.target.classList.contains('pp-in') || e.target.hasAttribute('data-noenter')) return;
     const v = e.target.value;
     e.target.value = '';
@@ -505,7 +499,7 @@
       if (st.step === 1) A.casePaintName(c.id, v); else A.sticker(c.id, st.step, v);
     } else if (c.k === 'jar') A.jarAddName(v);
   });
-  $pop.addEventListener('change', (e) => { if (e.target.classList.contains('pp-because')) A.jarBecause(e.target.value); });
+  $pop.addEventListener('change', (e) => { if (e.target.classList.contains('pp-because')) A.jarBecause(+e.target.dataset.i, e.target.value); });
   $pop.addEventListener('click', (e) => {
     const S = M.S, c = ctx(S);
     const t = e.target.closest('button');

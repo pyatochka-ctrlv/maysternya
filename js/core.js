@@ -28,16 +28,27 @@
     custom: [],      // свої фарби {id, name, color}
     emo: {},         // tab -> {view: card|choose|case, caseId}
     cases: {},       // caseId -> {step, paints:[{pid,size}], s2:[], s3:[], h2, h3, frame}
-    jar: { sit: 0, custom: '', layers: [], because: '' },
+    jar: { sit: 0, custom: '', layers: [] }, // layers: [{pid, size, because}]
     ask: { sc: 0, chosen: null, customText: '', customMood: null }
   });
 
   function load() {
     try {
       const s = JSON.parse(localStorage.getItem(KEY));
-      if (s && Array.isArray(s.words)) return Object.assign(M.fresh(), s);
+      if (s && Array.isArray(s.words)) return migrate(Object.assign(M.fresh(), s));
     } catch (e) { /* пошкоджений стан — починаємо заново */ }
     return M.fresh();
+  }
+  /** Старий збережений стан: одне спільне «бо…» на всю банку → «бо…» окремо для кожної фарби. */
+  function migrate(s) {
+    const j = s.jar && typeof s.jar === 'object' ? s.jar : {};
+    s.jar = {
+      sit: typeof j.sit === 'number' ? j.sit : 0,
+      custom: typeof j.custom === 'string' ? j.custom : '',
+      layers: (Array.isArray(j.layers) ? j.layers : []).filter((l) => l && l.pid)
+        .map((l) => ({ pid: l.pid, size: l.size || 2, because: typeof l.because === 'string' ? l.because : '' }))
+    };
+    return s;
   }
   M.S = load();
 
@@ -59,7 +70,7 @@
     if (!state || typeof state.rev !== 'number') return;
     if (state.rev < M.S.rev) return;
     if (state.rev === M.S.rev && JSON.stringify(state) === JSON.stringify(M.S)) return;
-    M.S = Object.assign(M.fresh(), state);
+    M.S = migrate(Object.assign(M.fresh(), state));
     emit({ remote: true });
   }
 
@@ -162,6 +173,18 @@
     const t = (emo.questionTemplates || M.data.questionTemplates)[step - 1] || '';
     if (c.questions && c.questions[step - 1]) return c.questions[step - 1];
     return t.replace(/\{hero\}/g, c.hero || '').replace(/\{dat\}/g, c.dat || c.hero || '');
+  };
+  /** Ситуації для банки: підтримує і старий формат (рядки), і новий ({text, hints}). */
+  M.situations = () => ((M.data.jar && M.data.jar.situations) || []).map((x) =>
+    typeof x === 'string' ? { text: x, hints: [] } : { text: x.text || '', hints: Array.isArray(x.hints) ? x.hints : [] });
+  M.jarSituation = (S) => (S.jar.sit >= 0 ? M.situations()[S.jar.sit] || null : (S.jar.custom ? { text: S.jar.custom, hints: [] } : null));
+  /** Заготовлене «бо…» для фарби в поточній ситуації (або null). */
+  M.jarHint = (S, pid) => {
+    const sit = M.jarSituation(S);
+    if (!sit) return null;
+    const k = M.norm(M.paint(S, pid).name);
+    const h = sit.hints.find((x) => M.norm(x.paint) === k);
+    return h ? h.because : null;
   };
   M.emoState = (S, tab) => S.emo[tab] || { view: 'card', caseId: null };
   M.caseState = (S, id) => S.cases[id] || { step: 1, paints: [], s2: [], s3: [], h2: false, h3: false, frame: 1 };
@@ -332,12 +355,13 @@
   });
 
   // банка
-  A.jarSit = (i) => M.do((S) => { S.jar.sit = i; S.jar.custom = ''; }, false);
-  A.jarCustom = (text) => M.do((S) => { S.jar.custom = M.clean(text); S.jar.sit = -1; });
+  // нова ситуація — порожня банка
+  A.jarSit = (i) => M.do((S) => { S.jar.sit = i; S.jar.custom = ''; S.jar.layers = []; });
+  A.jarCustom = (text) => M.do((S) => { S.jar.custom = M.clean(text); S.jar.sit = -1; S.jar.layers = []; });
   A.jarAdd = (pid) => M.do((S) => {
     const ex = S.jar.layers.find((l) => l.pid === pid);
     if (ex) ex.size = Math.min(5, ex.size + 1);
-    else S.jar.layers.push({ pid, size: 2 });
+    else S.jar.layers.push({ pid, size: 2, because: '' });
     const p = M.paint(S, pid);
     addWord(S, p.name, p.color);
   });
@@ -345,7 +369,7 @@
     if (!M.norm(name)) return;
     M.do((S) => {
       const pid = ensurePaint(S, name);
-      if (!S.jar.layers.some((l) => l.pid === pid)) S.jar.layers.push({ pid, size: 2 });
+      if (!S.jar.layers.some((l) => l.pid === pid)) S.jar.layers.push({ pid, size: 2, because: '' });
       const p = M.paint(S, pid);
       addWord(S, p.name, p.color);
     });
@@ -355,8 +379,19 @@
     if (l) l.size = Math.max(1, Math.min(5, l.size + d));
   });
   A.jarRemove = (i) => M.do((S) => { S.jar.layers.splice(i, 1); });
-  A.jarBecause = (text) => M.do((S) => { S.jar.because = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 120); });
-  A.jarClear = () => M.do((S) => { S.jar.layers = []; S.jar.because = ''; });
+  /** «бо…» для конкретної фарби в банці (i — номер шару). */
+  A.jarBecause = (i, text) => M.do((S) => {
+    const l = S.jar.layers[i];
+    if (l) l.because = String(text || '').replace(/\s+/g, ' ').replace(/^бо\s+/i, '').trim().slice(0, 120);
+  });
+  /** Підказка: вставити заготовлене «бо…»; повторне натискання прибирає. */
+  A.jarHint = (i) => M.do((S) => {
+    const l = S.jar.layers[i];
+    if (!l) return;
+    const h = M.jarHint(S, l.pid);
+    if (h) l.because = l.because === h ? '' : h;
+  });
+  A.jarClear = () => M.do((S) => { S.jar.layers = []; });
 
   // як спитати
   A.askScenario = (i) => M.do((S) => { S.ask = { sc: i, chosen: null, customText: '', customMood: null }; }, false);

@@ -13,11 +13,11 @@
     '<header class="top">' +
     '<div class="brand"><span class="tag">Пульт</span><b>Реставраційна майстерня</b></div>' +
     '<a class="status" id="status" href="index.html" target="maysternya-screen">…</a>' +
-    '<div class="top-btns"><button class="btn" id="undo">↶ Скасувати останню дію</button>' +
-    '<button class="btn danger" id="newLesson">Новий урок</button></div>' +
+    '<div class="top-btns"><button class="btn" id="undo">↶ Скасувати останню дію</button></div>' +
     '</header>' +
     '<nav class="ptabs" id="tabs"></nav>' +
-    '<section id="panel" class="panel"></section>';
+    '<section id="panel" class="panel"></section>' +
+    '<div class="bottom"><button class="link-quiet" id="newLesson">Новий урок</button></div>';
 
   /* ---------- статус екрана ---------- */
   function status() {
@@ -146,13 +146,9 @@
     const q = M.question(e, c, st.step);
     let out = '<div class="case-top"><h2>' + f.icon + ' ' + esc(c.title) + ' <small>' + esc(f.name) + ' · ' + esc(c.hero) + '</small></h2>' +
       btn('clearcase', 'Очистити кейс', 'ghost') + '</div>' +
-      '<div class="story">' + esc(c.summary) + '</div>';
-    if (c.format === 'comic') {
-      const fr = Math.min(st.frame || 1, c.frames.length);
-      out += '<div class="line">Кадри коміксу: <b>' + fr + ' з ' + c.frames.length + '</b> ' +
-        (fr < c.frames.length ? btn('frame', 'Наступний кадр →', 'primary') + btn('allframes', 'Показати всі') : '<span class="muted">усі кадри відкрито</span>') +
-        (fr > 1 ? btn('frame1', 'Сховати кадри', 'ghost') : '') + '</div>';
-    }
+      (c.format === 'comic'
+        ? '<ol class="story frames">' + c.frames.map((fr) => '<li>' + esc(fr.text) + '</li>').join('') + '</ol>'
+        : '<div class="story">' + esc(c.summary) + '</div>');
     out += '<div class="stepbar">' + M.data.steps.map((s, i) =>
       '<button class="stepbtn' + (st.step === i + 1 ? ' on' : '') + (i === 2 ? ' s3' : '') + '" data-a="step" data-n="' + (i + 1) + '"><span>' + (i + 1) + '</span>' + esc(s) + '</button>').join('<span class="arr">→</span>') + '</div>';
     out += '<div class="ask-kids"><span class="lbl">Питання для дітей (на екрані)</span>' + esc(q) + '</div>';
@@ -186,17 +182,46 @@
   }
 
   function panelJar(S) {
-    const J = M.data.jar;
+    const sits = M.situations();
+    const sit = M.jarSituation(S);
+    const inJar = (name) => { const p = M.paintByName(S, name); return p && S.jar.layers.some((l) => l.pid === p.id); };
+
+    const layers = S.jar.layers.length ? '<div class="rows">' + S.jar.layers.map((l, i) => {
+      const p = M.paint(S, l.pid);
+      const hint = M.jarHint(S, l.pid);
+      return '<div class="jl">' +
+        '<div class="row">' + dot(p.color) + '<span class="grow">' + esc(p.name) + '</span>' +
+        btn('jminus', '−', 'sm', ' data-i="' + i + '" title="Менший шар"') + btn('jplus', '+', 'sm', ' data-i="' + i + '" title="Більший шар"') +
+        (hint ? btn('jhint', 'Підказка', 'sm' + (l.because === hint ? ' on' : ' yellow'), ' data-i="' + i + '"') : '') +
+        btn('jdel', '× прибрати', 'sm ghost', ' data-i="' + i + '"') + '</div>' +
+        '<form class="field" data-f="jb" data-i="' + i + '"><input data-k="jb-' + l.pid + '" placeholder="' + esc(p.name) + ' — бо… (Enter)" autocomplete="off">' +
+        '<button class="btn primary" type="submit">Показати</button></form>' +
+        (l.because ? '<p class="hint">На екрані: «бо ' + esc(l.because) + '» ' + btn('jbclear', 'Стерти', 'sm ghost', ' data-i="' + i + '"') + '</p>' : '') +
+        '</div>';
+    }).join('') + '</div>' : '<p class="muted">Банка порожня. Додайте фарби, які називають діти.</p>';
+
+    const possible = sit && sit.hints.length
+      ? sec('Можливі фарби для цієї ситуації <span class="secret">дітям не видно</span>',
+        '<div class="rows">' + sit.hints.map((h) => {
+          const p = M.paintByName(S, h.paint);
+          const col = p ? p.color : '#FFFFFF';
+          const has = inJar(h.paint);
+          return '<div class="row"><button class="paint' + (p ? '' : ' new') + '" data-a="jhname" data-n="' + esc(h.paint) + '"' + (has ? ' disabled title="Вже в банці"' : '') +
+            ' style="background:' + col + ';color:' + M.ink(col) + (has ? ';opacity:.45' : '') + '">' + esc(h.paint) + '</button>' +
+            '<span class="grow" style="font-weight:400">бо ' + esc(h.because) + '</span></div>';
+        }).join('') + '</div>' +
+        '<p class="hint">Натисніть фарбу, щоб додати її в банку. Фарби з рамкою ще немає в палітрі: вона створиться сама.</p>')
+      : '';
+
     return sec('Ситуація',
-      '<div class="list">' + J.situations.map((t, i) =>
-        '<button class="li' + (S.jar.sit === i ? ' on' : '') + '" data-a="sit" data-i="' + i + '">' + esc(t) + '</button>').join('') + '</div>' +
+      '<div class="list">' + sits.map((t, i) =>
+        '<button class="li' + (S.jar.sit === i ? ' on' : '') + '" data-a="sit" data-i="' + i + '">' + esc(t.text) + '</button>').join('') + '</div>' +
       field('jarsit', 'Своя ситуація…', 'jarsit', 'Показати') +
-      (S.jar.sit === -1 && S.jar.custom ? '<p class="hint">Зараз: «' + esc(S.jar.custom) + '»</p>' : '')) +
-      sec('Фарби в банці', paintRows(S, S.jar.layers, 'j') + btn('jarclear', 'Очистити банку', 'ghost')) +
-      sec('Додати фарбу', palette(S, 'jpaint') + field('jarown', 'Своя фарба…', 'jarown', 'Додати фарбу')) +
-      sec('«бо…» — пояснення дітей',
-        field('because', 'бо…', 'because', 'Показати') +
-        (S.jar.because ? '<p class="hint">На екрані: «бо ' + esc(S.jar.because) + '» ' + btn('becauseclear', 'Стерти', 'sm ghost') + '</p>' : ''));
+      (S.jar.sit === -1 && S.jar.custom ? '<p class="hint">Зараз: «' + esc(S.jar.custom) + '»</p>' : '') +
+      '<p class="hint">Коли ви обираєте іншу ситуацію, банка очищується.</p>') +
+      sec('Фарби в банці', layers + btn('jarclear', 'Очистити банку', 'ghost')) +
+      possible +
+      sec('Додати фарбу', palette(S, 'jpaint') + field('jarown', 'Своя фарба…', 'jarown', 'Додати фарбу'));
   }
 
   function panelAsk(S) {
@@ -263,7 +288,7 @@
     if (act === 'sticker') { const id = curCase(S); A.sticker(id, M.caseState(S, id).step, v); }
     if (act === 'jarsit') A.jarCustom(v);
     if (act === 'jarown') A.jarAddName(v);
-    if (act === 'because') A.jarBecause(v);
+    if (act === 'jb') A.jarBecause(+f.dataset.i, v);
     if (act === 'none') return;
     if (ok || act !== 'word') {
       const k = inp.dataset.k;
@@ -295,9 +320,6 @@
       case 'vcase': if (id) A.view(tab, 'case'); break;
       case 'pick': A.view(tab, 'case', b.dataset.c); break;
       case 'clearcase': A.clearCase(id); break;
-      case 'frame': A.frame(id, (st.frame || 1) + 1); break;
-      case 'allframes': A.frame(id, 99); break;
-      case 'frame1': A.frame(id, 1); break;
       case 'step': A.step(id, +b.dataset.n); break;
       case 'cpname': A.casePaintName(id, b.dataset.n); break;
       case 'cpaint': A.casePaint(id, b.dataset.p); break;
@@ -312,7 +334,9 @@
       case 'jplus': A.jarSize(i, 1); break;
       case 'jdel': A.jarRemove(i); break;
       case 'jarclear': A.jarClear(); break;
-      case 'becauseclear': A.jarBecause(''); break;
+      case 'jbclear': A.jarBecause(i, ''); break;
+      case 'jhint': A.jarHint(i); break;
+      case 'jhname': A.jarAddName(b.dataset.n); break;
       case 'scen': A.askScenario(i); break;
       case 'opt': if (S.ask.chosen === i) A.askReset(); else A.askChoose(i); break;
       case 'askclose': if (askInp().trim()) A.askCustom(askInp(), 'close'); else nudge('askown'); break;

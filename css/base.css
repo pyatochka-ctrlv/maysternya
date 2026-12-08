@@ -13,8 +13,8 @@
   --white: #FFFFFF;
   --grey-layer: #C9CCD6;
 
-  --font: 'IBM Plex Sans', Arimo, Arial, sans-serif;
-  --hand: 'Caveat', 'Comic Sans MS', cursive;
+  --font: 'IBM Plex Sans', Arimo, Arial, 'Noto Color Emoji', sans-serif;
+  --hand: 'Caveat', 'Comic Sans MS', 'Noto Color Emoji', cursive;
 }
 
 * { box-sizing: border-box; }

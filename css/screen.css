@@ -13,17 +13,17 @@ body.on-blue { background: var(--blue); }
 }
 .stage.on-blue { background: var(--blue); color: var(--white); }
 
-/* ---------- вкладки ---------- */
-.tabs { display: flex; gap: 7px; padding: 12px 48px 0; flex: 0 0 auto; }
-.tab {
-  font-size: 16px; font-weight: 700; line-height: 1;
-  padding: 9px 14px 8px; border-radius: 999px;
-  background: var(--white); color: var(--ink);
-  border: 2px solid var(--ink); white-space: nowrap;
-}
-.tab.on { background: var(--blue); border-color: var(--blue); color: var(--white); }
-.on-blue .tab { background: transparent; color: var(--white); border-color: rgba(255,255,255,.6); }
-.on-blue .tab.on { background: var(--white); color: var(--blue); border-color: var(--white); }
+/* ---------- прогрес-бар уроку (без підписів, не клікабельний) ---------- */
+.progress { display: flex; align-items: center; gap: 14px; padding: 16px 96px 0; flex: 0 0 auto; }
+.pbar { flex: 1; display: flex; gap: 6px; }
+.pbar i { flex: 1; height: 10px; border-radius: 5px; background: var(--blue-light); }
+.pbar i.done { background: var(--blue); }
+.pbar i.on { background: var(--yellow); }
+.pcount { font-size: 14px; font-weight: 700; color: var(--muted); white-space: nowrap; }
+.on-blue .pbar i { background: rgba(255,255,255,.3); }
+.on-blue .pbar i.done { background: var(--white); }
+.on-blue .pbar i.on { background: var(--yellow); }
+.on-blue .pcount { color: var(--white); }
 
 /* ---------- основна область ---------- */
 .view { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; padding: 12px 96px 0; position: relative; }
@@ -130,11 +130,8 @@ body.on-blue { background: var(--blue); }
 /* комікс */
 .comic { display: flex; flex-direction: column; gap: 10px; }
 .frame { display: flex; align-items: center; gap: 16px; background: var(--white); border: 3px solid var(--ink); border-radius: 14px; padding: 8px 16px 8px 8px; flex: 1 1 0; min-height: 0; }
-.frame .art { flex: 0 0 120px; height: 84px; background: var(--blue-light); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 44px; letter-spacing: 2px; }
+.frame .art { flex: 0 0 150px; height: 90px; background: var(--blue-light); border-radius: 10px; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 38px; line-height: 1; white-space: nowrap; overflow: hidden; }
 .frame .cap { font-size: 28px; line-height: 1.2; }
-.frame.hidden { border-style: dashed; border-color: var(--muted); background: transparent; color: var(--muted); }
-.frame.hidden .art { background: var(--grey-layer); color: var(--white); font-weight: 700; }
-.frame.hidden[data-act] { cursor: pointer; }
 
 /* голосове */
 .voice { background: var(--white); border: 3px solid var(--ink); border-radius: 24px; padding: 16px 20px; display: flex; flex-direction: column; gap: 12px; }
@@ -214,8 +211,13 @@ body.on-blue { background: var(--blue); }
 .mini-btn:active { background: var(--blue-dark); color: var(--white); }
 
 /* ---------- банка ---------- */
+.jrows { display: flex; flex-direction: column; gap: 8px; }
+.jrow { display: flex; align-items: flex-start; gap: 12px; font-size: 28px; line-height: 1.22; }
+.jrow i { flex: 0 0 26px; height: 26px; border-radius: 50%; margin-top: 4px; }
+.jrow .ph { color: #9A9EAD; }
+.jtogether { font-size: 28px; font-weight: 700; background: var(--yellow-light); border-radius: 12px; padding: 8px 16px; align-self: flex-start; }
 .jar-main { display: flex; gap: 30px; margin: 10px 0 12px; flex: 1 1 auto; min-height: 0; }
-.jar-box { position: relative; height: 100%; aspect-ratio: 300 / 400; flex: 0 0 auto; margin-right: 210px; }
+.jar-box { position: relative; height: 100%; aspect-ratio: 300 / 400; flex: 0 0 auto; margin-right: 190px; }
 .jar-svg { width: 100%; height: 100%; display: block; }
 .jlabels { position: absolute; inset: 0; pointer-events: none; }
 .jlabel {
@@ -225,13 +227,12 @@ body.on-blue { background: var(--blue); }
 }
 .jlabel::before { content: ''; position: absolute; right: 100%; top: 50%; width: 30px; border-top: 3px solid var(--ink); }
 .jlabel i { width: 28px; height: 28px; border-radius: 50%; display: inline-block; }
-.jar-side { flex: 1; display: flex; flex-direction: column; gap: 18px; min-width: 0; }
-.card.sit { padding: 16px 22px 18px; }
-.card.sit p { margin: 10px 0 0; font-size: 30px; line-height: 1.25; }
-.sentence { font-size: 36px; font-weight: 700; line-height: 1.3; }
-.sentence .w { border-bottom: 7px solid var(--c); padding: 0 2px; }
-.sentence .ph { color: #9A9EAD; }
-.because { font-weight: 400; font-size: 32px; margin-top: 10px; }
+.jar-side { flex: 1; display: flex; flex-direction: column; gap: 14px; min-width: 0; justify-content: center; }
+.jar-top { display: flex; align-items: flex-end; gap: 30px; flex: 0 0 auto; }
+.jar-top .head { flex: 0 0 auto; }
+.jar-top .sit { flex: 1; min-width: 0; }
+.card.sit { padding: 10px 20px 12px; }
+.card.sit p { margin: 6px 0 0; font-size: 28px; line-height: 1.22; }
 
 /* ---------- як спитати ---------- */
 .ask-main { display: flex; gap: 30px; margin: 10px 0 12px; flex: 1 1 auto; min-height: 0; }
