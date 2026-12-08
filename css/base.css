@@ -1,0 +1,74 @@
+/* Кольори бренду LetMe/teens — для інтерфейсу. Фарби емоцій — у data/palette.js. */
+:root {
+  --blue: #2B4BF2;
+  --blue-dark: #1C319D;
+  --blue-light: #D5DBFC;
+  --yellow: #FFC629;
+  --yellow-light: #FFF4D4;
+  --teal: #14998F;
+  --red: #F0432E;
+  --bg: #F3F4F7;
+  --ink: #14161F;
+  --muted: #5B6070;
+  --white: #FFFFFF;
+  --grey-layer: #C9CCD6;
+
+  --font: 'IBM Plex Sans', Arimo, Arial, sans-serif;
+  --hand: 'Caveat', 'Comic Sans MS', cursive;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  font-family: var(--font);
+  color: var(--ink);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+}
+button, input, textarea, select { font-family: inherit; }
+button { cursor: pointer; }
+
+/* тег-ярлик */
+.tag {
+  display: inline-block;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  padding: 4px 14px 3px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.on-blue .tag, .tag.yellow { background: var(--yellow); border-color: var(--yellow); color: var(--ink); }
+
+/* жовте коло з номером */
+.num {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 40px; height: 40px; flex: 0 0 40px;
+  border-radius: 50%;
+  background: var(--yellow);
+  color: var(--ink);
+  font-weight: 700; font-size: 17px;
+}
+
+.load-error {
+  margin: 40px; padding: 24px 28px; border-radius: 16px;
+  background: var(--yellow-light); border: 3px solid var(--red);
+  font-size: 22px; line-height: 1.4; max-width: 900px;
+}
+
+/* вікно підтвердження на сторінці */
+.modal-back {
+  position: fixed; inset: 0; z-index: 100;
+  background: rgba(20, 22, 31, .55);
+  display: flex; align-items: center; justify-content: center;
+}
+.modal {
+  background: var(--white); border-radius: 16px; padding: 28px 32px;
+  max-width: 520px; width: calc(100% - 40px);
+}
+.modal h3 { margin: 0 0 10px; font-size: 26px; }
+.modal p { margin: 0 0 22px; font-size: 20px; line-height: 1.4; color: var(--muted); }
+.modal .row { display: flex; gap: 12px; justify-content: flex-end; flex-wrap: wrap; }
